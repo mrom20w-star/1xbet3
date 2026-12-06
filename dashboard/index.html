@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
+    />
+    <title>لوحة تحكم المنصة | 1XBET Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./dashboard.css" />
+  </head>
+  <body>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-logo"><span>1X</span><em>BET</em></div>
+          <div class="brand-sub">لوحة التحكم الكاملة</div>
+        </div>
+
+        <nav class="nav" aria-label="أقسام الداشبورد">
+          <button type="button" class="nav-btn active" data-tab="overview">
+            <span>نظرة عامة وشحن بالـ ID</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="players">
+            <span>اللاعبين والبروفايلات</span>
+            <span class="badge" id="nav-players-count">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="deposits">
+            <span>طلبات الإيداع</span>
+            <span class="badge warn" id="nav-deposits-pending">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="withdrawals">
+            <span>طلبات السحب</span>
+            <span class="badge warn" id="nav-withdrawals-pending">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="settings">
+            <span>أرقام وإعدادات المنصة</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="wallets">
+            <span>المحافظ المعتمدة (ثابتة)</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="notifications">
+            <span>الإشعارات وسجل العمليات</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="conn-pill" id="conn-status">
+            <span class="dot"></span>
+            <span id="conn-text">جاري الاتصال بـ Firebase...</span>
+          </div>
+          <small class="project-tag" dir="ltr">moorrcv</small>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button type="button" id="mobile-menu-btn" class="menu-toggle" aria-label="القائمة">
+            ☰
+          </button>
+          <div class="topbar-title">
+            <h1 id="page-title">نظرة عامة وشحن عبر الآي دي</h1>
+            <p class="topbar-sub">تزامن لحظي مباشر مع التطبيق والموقع</p>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" class="btn btn-primary" id="open-create-player-btn">
+              + لاعب جديد
+            </button>
+          </div>
+        </header>
+
+        <div id="rtdb-warning" class="alert-banner hidden">
+          تعذر الكتابة أو القراءة من Firebase Realtime Database — تأكد من تفعيل Realtime Database وضبط القواعد في مشروع <b>moorrcv</b>.
+        </div>
+
+        <!-- TAB: OVERVIEW & DEPOSIT BY ID -->
+        <section id="tab-overview" class="tab-panel active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">إجمالي اللاعبين المسجلين</div>
+              <div class="kpi-value tabular-nums" id="kpi-players">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">إجمالي أرصدة اللاعبين</div>
+              <div class="kpi-value tabular-nums" id="kpi-balances">0.00 ج.م</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">إيداعات معلقة</div>
+              <div class="kpi-value warn tabular-nums" id="kpi-pending-dep">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">سحوبات معلقة</div>
+              <div class="kpi-value warn tabular-nums" id="kpi-pending-wd">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">إجمالي الإيداعات المقبولة</div>
+              <div class="kpi-value success tabular-nums" id="kpi-approved-dep">0.00 ج.م</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">الحد الأدنى الحالي للإيداع</div>
+              <div class="kpi-value accent tabular-nums" id="kpi-min-deposit">350 ج.م</div>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <!-- Deposit / Balance by ID -->
+            <div class="card">
+              <div class="card-head">
+                <h2>إيداع / تعديل رصيد عبر الآي دي (Player ID)</h2>
+              </div>
+              <form id="id-deposit-form" class="form-stack">
+                <label class="field">
+                  <span>رقم حساب اللاعب (ID)</span>
+                  <input
+                    id="id-input"
+                    type="text"
+                    placeholder="مثال: 10000008730"
+                    list="players-datalist"
+                    dir="ltr"
+                    required
+                  />
+                  <datalist id="players-datalist"></datalist>
+                </label>
+
+                <div id="id-player-preview" class="player-preview hidden"></div>
+
+                <div class="field-row">
+                  <label class="field">
+                    <span>نوع العملية</span>
+                    <select id="id-action">
+                      <option value="add">إيداع / إضافة رصيد (+)</option>
+                      <option value="deduct">خصم من الرصيد (-)</option>
+                      <option value="set">تعيين الرصيد بالضبط (=)</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>المبلغ (ج.م)</span>
+                    <input
+                      id="id-amount"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="350"
+                      dir="ltr"
+                      required
+                    />
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span>ملاحظة / سبب العملية (اختياري)</span>
+                  <input id="id-note" type="text" placeholder="شحن فوري من لوحة الإدارة" />
+                </label>
+
+                <button type="submit" class="btn btn-success btn-block">
+                  تنفيذ وتحديث رصيد اللاعب فوراً
+                </button>
+              </form>
+            </div>
+
+            <!-- Quick Min Deposit Only Control -->
+            <div class="card">
+              <div class="card-head">
+                <h2>تغيير الحد الأدنى للإيداع (إيداع فقط)</h2>
+              </div>
+              <form id="quick-settings-form" class="form-stack">
+                <label class="field">
+                  <span>أقل مبلغ للإيداع في المنصة (ج.م)</span>
+                  <input
+                    id="q-min-deposit"
+                    type="number"
+                    min="1"
+                    placeholder="350"
+                    dir="ltr"
+                    required
+                  />
+                </label>
+                <p class="muted" style="margin:0;font-size:0.84rem;line-height:1.6;">
+                  عند حفظ المبلغ هنا يتغير الحد الأدنى للإيداع تلقائياً في المنصة بالكامل (فودافون كاش، أورانج كاش، اتصالات كاش، وبينانس) مع بقاء أرقام المحافظ ثابتة لا تتغير.
+                </p>
+                <button type="submit" class="btn btn-primary btn-block">
+                  حفظ وتغيير أقل إيداع فوراً
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PLAYERS & PROFILES -->
+        <section id="tab-players" class="tab-panel">
+          <div class="card">
+            <div class="card-head wrap">
+              <h2>سجل اللاعبين الكامل (<span id="players-total-label">0</span>)</h2>
+              <div class="toolbar">
+                <input
+                  id="player-search"
+                  type="search"
+                  placeholder="ابحث بالآي دي أو الاسم أو الهاتف..."
+                  class="search-input"
+                />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>رقم الحساب (ID)</th>
+                    <th>الاسم</th>
+                    <th>التواصل</th>
+                    <th>الرصيد</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="players-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: DEPOSITS -->
+        <section id="tab-deposits" class="tab-panel">
+          <div class="card">
+            <div class="card-head wrap">
+              <h2>طلبات الإيداع</h2>
+              <div class="filter-chips" id="dep-filters">
+                <button type="button" class="chip active" data-filter="all">الكل</button>
+                <button type="button" class="chip" data-filter="pending">معلقة</button>
+                <button type="button" class="chip" data-filter="approved">مقبولة</button>
+                <button type="button" class="chip" data-filter="rejected">مرفوضة</button>
+              </div>
+            </div>
+            <div id="deposits-list" class="requests-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB: WITHDRAWALS -->
+        <section id="tab-withdrawals" class="tab-panel">
+          <div class="card">
+            <div class="card-head wrap">
+              <h2>طلبات السحب</h2>
+              <div class="filter-chips" id="wd-filters">
+                <button type="button" class="chip active" data-filter="all">الكل</button>
+                <button type="button" class="chip" data-filter="pending">معلقة</button>
+                <button type="button" class="chip" data-filter="approved">تم التحويل</button>
+                <button type="button" class="chip" data-filter="rejected">مرفوضة</button>
+              </div>
+            </div>
+            <div id="withdrawals-list" class="requests-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB: FULL SETTINGS -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>إعدادات المنصة والألعاب (تعديل فوري)</h2>
+            </div>
+            <form id="full-settings-form" class="form-stack">
+              <label class="field">
+                <span>اسم المنصة / التطبيق (ثابت لا يتغير إلا من هنا)</span>
+                <input id="s-platform-name" type="text" placeholder="1XBET" />
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>الحد الأدنى للإيداع (ج.م)</span>
+                  <input id="s-min-deposit" type="number" min="1" dir="ltr" />
+                </label>
+                <label class="field">
+                  <span>الحد الأقصى للإيداع (ج.م)</span>
+                  <input id="s-max-deposit" type="number" min="1" dir="ltr" />
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span>الحد الأدنى للرهان (ج.م)</span>
+                  <input id="s-min-bet" type="number" min="1" dir="ltr" />
+                </label>
+                <label class="field">
+                  <span>الحد الأقصى للرهان (ج.م)</span>
+                  <input id="s-max-bet" type="number" min="1" dir="ltr" />
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span>شرط إجمالي الإيداع قبل السحب (ج.م)</span>
+                  <input id="s-min-withdraw-dep" type="number" min="0" dir="ltr" />
+                </label>
+                <label class="field">
+                  <span>نقطة انفجار الطائرة القادمة (اختياري)</span>
+                  <input
+                    id="s-crash-next"
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    placeholder="اتركه فارغاً للتشغيل العشوائي"
+                    dir="ltr"
+                  />
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span>نظام لعبة تفاحة الحظ</span>
+                  <select id="s-apple-mode">
+                    <option value="fair">طبيعي / عادل (حسب الصف)</option>
+                    <option value="force_win">فوز مضمون في كل ضغطة</option>
+                    <option value="force_loss">خسارة مباشرة</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>شريط إعلان عام بالصفحة الرئيسية</span>
+                  <input id="s-announcement" type="text" placeholder="مثال: أهلاً بكم في 1XBET" />
+                </label>
+              </div>
+
+              <div class="toggle-row">
+                <span>إظهار مربعات توقعات الألعاب (الطائرة + التفاحة)</span>
+                <input id="s-predictions" type="checkbox" />
+              </div>
+
+              <div class="toggle-row">
+                <span>وضع الصيانة (إيقاف اللعب مؤقتاً لجميع المستخدمين)</span>
+                <input id="s-maintenance" type="checkbox" />
+              </div>
+
+              <div class="toggle-row">
+                <span>تطبيق الحد الأدنى للإيداع تلقائياً على جميع وسائل الدفع</span>
+                <input id="s-sync-methods-min" type="checkbox" checked />
+              </div>
+
+              <button type="submit" class="btn btn-success btn-block">
+                حفظ كافة الإعدادات وتطبيقها على المنصة
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB: PAYMENT METHODS & WALLETS (READ-ONLY) -->
+        <section id="tab-wallets" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>أرقام المحافظ الثابتة (للعرض فقط — لا يمكن تعديلها)</h2>
+            </div>
+            <div id="wallets-list" class="wallets-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB: NOTIFICATIONS & LOGS -->
+        <section id="tab-notifications" class="tab-panel">
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-head">
+                <h2>إرسال إشعار للاعبين</h2>
+              </div>
+              <form id="notif-form" class="form-stack">
+                <label class="field">
+                  <span>رقم حساب اللاعب (اتركه فارغاً للإرسال لكل اللاعبين)</span>
+                  <input
+                    id="n-target"
+                    type="text"
+                    list="players-datalist"
+                    placeholder="الكل أو رقم ID محدد"
+                    dir="ltr"
+                  />
+                </label>
+                <label class="field">
+                  <span>عنوان الإشعار</span>
+                  <input id="n-title" type="text" required placeholder="مثال: مبروك تم شحن رصيدك" />
+                </label>
+                <label class="field">
+                  <span>نص الإشعار</span>
+                  <textarea id="n-body" rows="3" placeholder="تفاصيل الرسالة..."></textarea>
+                </label>
+                <label class="field">
+                  <span>النوع</span>
+                  <select id="n-kind">
+                    <option value="info">معلومة</option>
+                    <option value="success">نجاح / رصيد</option>
+                    <option value="warning">تنبيه</option>
+                  </select>
+                </label>
+                <button type="submit" class="btn btn-primary btn-block">إرسال الإشعار الآن</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>سجل العمليات الإدارية المباشر</h2>
+              </div>
+              <div id="tx-log-list" class="tx-list"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- PLAYER PROFILE MODAL -->
+    <div id="player-modal" class="modal-backdrop hidden">
+      <div class="modal-box large" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h2 id="pm-title">بروفايل اللاعب</h2>
+            <p class="mono muted" id="pm-id" dir="ltr"></p>
+          </div>
+          <button type="button" class="icon-close" id="pm-close" aria-label="إغلاق">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="pm-balance-bar">
+            <div>
+              <div class="muted">الرصيد الحالي</div>
+              <div class="pm-balance tabular-nums" id="pm-balance">0.00 ج.م</div>
+            </div>
+            <div class="pm-quick-bal">
+              <input id="pm-bal-amount" type="number" step="0.01" placeholder="المبلغ" dir="ltr" />
+              <button type="button" class="btn btn-success" id="pm-add-bal">+ إيداع</button>
+              <button type="button" class="btn btn-danger" id="pm-sub-bal">- خصم</button>
+              <button type="button" class="btn btn-secondary" id="pm-set-bal">= تعيين</button>
+            </div>
+          </div>
+
+          <form id="pm-edit-form" class="form-stack">
+            <div class="field-row">
+              <label class="field">
+                <span>اسم المستخدم (ثابت لا يتغير تلقائياً — يتعدل من هنا فقط)</span>
+                <input id="pm-username" type="text" />
+              </label>
+              <label class="field">
+                <span>كلمة المرور</span>
+                <input id="pm-password" type="text" dir="ltr" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>البريد الإلكتروني</span>
+                <input id="pm-email" type="text" dir="ltr" />
+              </label>
+              <label class="field">
+                <span>رقم الهاتف</span>
+                <input id="pm-phone" type="text" dir="ltr" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>الدولة</span>
+                <input id="pm-country" type="text" dir="ltr" />
+              </label>
+              <label class="field">
+                <span>العملة</span>
+                <input id="pm-currency" type="text" dir="ltr" />
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span>حظر الحساب (منع اللاعب من الدخول واللعب)</span>
+              <input id="pm-banned" type="checkbox" />
+            </div>
+
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">حفظ تعديلات البروفايل</button>
+              <button type="button" class="btn btn-danger" id="pm-delete-btn">حذف اللاعب</button>
+            </div>
+          </form>
+
+          <div class="pm-history-grid">
+            <div>
+              <h3>سجل إيداعات اللاعب</h3>
+              <div id="pm-deposits" class="mini-list"></div>
+            </div>
+            <div>
+              <h3>سجل سحوبات اللاعب</h3>
+              <div id="pm-withdrawals" class="mini-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREATE PLAYER MODAL -->
+    <div id="create-player-modal" class="modal-backdrop hidden">
+      <div class="modal-box" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <h2>إنشاء حساب لاعب جديد</h2>
+          <button type="button" class="icon-close" id="cp-close" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="modal-body">
+          <form id="create-player-form" class="form-stack">
+            <label class="field">
+              <span>اسم المستخدم</span>
+              <input id="cp-username" type="text" required placeholder="مثال: أحمد علي" />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>رقم الحساب (ID) — اختياري</span>
+                <input id="cp-id" type="text" dir="ltr" placeholder="يُنشأ تلقائياً إذا تُرك فارغاً" />
+              </label>
+              <label class="field">
+                <span>الرصيد المبدئي (ج.م)</span>
+                <input id="cp-balance" type="number" step="0.01" min="0" value="0" dir="ltr" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>رقم الهاتف</span>
+                <input id="cp-phone" type="text" dir="ltr" placeholder="010..." />
+              </label>
+              <label class="field">
+                <span>كلمة المرور</span>
+                <input id="cp-password" type="text" dir="ltr" value="123456" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-success btn-block">إنشاء الحساب وحفظه</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMAGE PREVIEW MODAL -->
+    <div id="proof-modal" class="modal-backdrop hidden">
+      <div class="modal-box" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <h2>صورة إثبات التحويل</h2>
+          <button type="button" class="icon-close" id="proof-close" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="modal-body center">
+          <img id="proof-full-img" src="" alt="إثبات التحويل" class="proof-full" />
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./dashboard.js"></script>
+  </body>
+</html>
